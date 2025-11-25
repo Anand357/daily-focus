@@ -48,6 +48,7 @@
                         'float': 'float 3s ease-in-out infinite',
                         'slide-in-left': 'slideInLeft 0.3s cubic-bezier(0.16, 1, 0.3, 1)',
                         'slide-up': 'slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1)',
+                        'pulse-fast': 'pulseFast 1s cubic-bezier(0.4, 0, 0.6, 1) infinite',
                     },
                     keyframes: {
                         'bounce-slight': {
@@ -61,6 +62,14 @@
                         slideInLeft: {
                             '0%': { transform: 'translateX(-100%)' },
                             '100%': { transform: 'translateX(0)' },
+                        },
+                        slideUp: {
+                            '0%': { transform: 'translateY(100%)' },
+                            '100%': { transform: 'translateY(0)' },
+                        },
+                        pulseFast: {
+                            '0%, 100%': { opacity: '1', transform: 'scale(1)' },
+                            '50%': { opacity: '0.8', transform: 'scale(1.05)' },
                         }
                     }
                 }
@@ -175,6 +184,7 @@
             z-index: 45; cursor: pointer;
         }
         .radial-menu-container.open .satellite { pointer-events: auto; }
+        /* 7-Item Arc Layout */
         .radial-menu-container.open .satellite:nth-child(1) { transform: translate(-105px, -15px) scale(1); opacity: 1; transition-delay: 0.04s; }
         .radial-menu-container.open .satellite:nth-child(2) { transform: translate(-90px, -60px) scale(1); opacity: 1; transition-delay: 0.07s; }
         .radial-menu-container.open .satellite:nth-child(3) { transform: translate(-55px, -95px) scale(1); opacity: 1; transition-delay: 0.10s; }
@@ -183,27 +193,28 @@
         .radial-menu-container.open .satellite:nth-child(6) { transform: translate(90px, -60px) scale(1); opacity: 1; transition-delay: 0.19s; }
         .radial-menu-container.open .satellite:nth-child(7) { transform: translate(105px, -15px) scale(1); opacity: 1; transition-delay: 0.22s; }
 
-        /* --- Date Radial Menu (Centered) --- */
-        .date-radial-container {
-            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+
+        /* --- Generic Picker Radial Menu (Dynamic Positioning) --- */
+        .picker-radial-container {
+            position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
             z-index: 90; width: 0; height: 0;
             display: flex; align-items: center; justify-content: center;
             pointer-events: none;
         }
-        .date-radial-container.open { pointer-events: auto; }
+        .picker-radial-container.open { pointer-events: auto; }
         
-        /* Enhanced Backdrop for Date Dial */
-        .date-radial-backdrop {
+        /* Enhanced Backdrop */
+        .picker-radial-backdrop {
             position: fixed; inset: -100vh -100vw; 
-            background: rgba(0, 0, 0, 0.3); /* Darker overlay */
-            backdrop-filter: blur(8px); /* Blur effect */
+            background: rgba(0, 0, 0, 0.3); 
+            backdrop-filter: blur(8px); 
             -webkit-backdrop-filter: blur(8px);
             opacity: 0; transition: opacity 0.3s ease; pointer-events: none; z-index: 88;
         }
-        .dark .date-radial-backdrop { background: rgba(0,0,0,0.6); }
-        .date-radial-container.open .date-radial-backdrop { opacity: 1; pointer-events: auto; }
+        .dark .picker-radial-backdrop { background: rgba(0,0,0,0.6); }
+        .picker-radial-container.open .picker-radial-backdrop { opacity: 1; pointer-events: auto; }
 
-        .date-center-btn {
+        .picker-center-btn {
             width: 70px; height: 70px; border-radius: 50%;
             background: white;
             color: #007AFF;
@@ -212,31 +223,32 @@
             z-index: 95; transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
             cursor: pointer; transform: scale(0);
             font-size: 10px; font-weight: bold;
-            /* FIX: Prevent shrinking in flex container */
             flex-shrink: 0; 
         }
-        .dark .date-center-btn { background: #1C1C1E; color: white; border: 1px solid #333; }
-        .date-radial-container.open .date-center-btn { transform: scale(1); }
+        .dark .picker-center-btn { background: #1C1C1E; color: white; border: 1px solid #333; }
+        .picker-radial-container.open .picker-center-btn { transform: scale(1); }
 
-        .date-satellite {
-            position: absolute; width: 50px; height: 50px; border-radius: 50%;
+        /* DYNAMIC SATELLITE ANIMATION CSS VARS */
+        .picker-satellite {
+            position: absolute; width: 56px; height: 56px; border-radius: 50%;
             background: #F2F2F7; color: black;
             display: flex; align-items: center; justify-content: center; flex-direction: column;
             box-shadow: 0 4px 15px rgba(0,0,0,0.15);
-            opacity: 0; transform: scale(0.5); pointer-events: none;
+            opacity: 0; 
+            transform: translate(0,0) scale(0.5); 
+            pointer-events: none;
             transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
             z-index: 92; cursor: pointer;
-            font-size: 10px; font-weight: 600;
+            font-size: 10px; font-weight: 700; text-align: center; line-height: 1.1;
         }
-        .dark .date-satellite { background: #2C2C2E; color: white; }
-        .date-radial-container.open .date-satellite { pointer-events: auto; }
+        .dark .picker-satellite { background: #2C2C2E; color: white; }
         
-        /* Circle Layout for 5 items */
-        .date-radial-container.open .date-satellite:nth-child(2) { transform: translate(0px, -85px) scale(1); opacity: 1; transition-delay: 0.05s; }
-        .date-radial-container.open .date-satellite:nth-child(3) { transform: translate(80px, -25px) scale(1); opacity: 1; transition-delay: 0.08s; }
-        .date-radial-container.open .date-satellite:nth-child(4) { transform: translate(50px, 70px) scale(1); opacity: 1; transition-delay: 0.11s; }
-        .date-radial-container.open .date-satellite:nth-child(5) { transform: translate(-50px, 70px) scale(1); opacity: 1; transition-delay: 0.14s; }
-        .date-radial-container.open .date-satellite:nth-child(6) { transform: translate(-80px, -25px) scale(1); opacity: 1; transition-delay: 0.17s; }
+        /* The key fix for visibility: Use variables set by JS */
+        .picker-radial-container.open .picker-satellite { 
+            opacity: 1; 
+            pointer-events: auto;
+            transform: translate(var(--tx), var(--ty)) scale(1);
+        }
 
 
         /* --- Overlays --- */
@@ -291,6 +303,22 @@
         .dark .fs-modal { background: #000000; }
         .fs-modal.open { transform: translateY(0); }
 
+        /* --- ALARM SCREEN --- */
+        .alarm-screen {
+            position: fixed; inset: 0; z-index: 200;
+            background: #EF4444; 
+            color: white;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            transform: translateY(100%); transition: transform 0.3s;
+        }
+        .alarm-screen.active { transform: translateY(0); }
+        .pulse-ring {
+            position: absolute; width: 100px; height: 100px; border-radius: 50%;
+            border: 2px solid white; animation: pulse-fast 1.5s infinite;
+        }
+        .pulse-ring:nth-child(2) { width: 140px; height: 140px; animation-delay: 0.2s; }
+        .pulse-ring:nth-child(3) { width: 180px; height: 180px; animation-delay: 0.4s; }
+
         /* Form Controls */
         .ios-input-group {
             display: flex; align-items: center; gap: 8px;
@@ -307,7 +335,8 @@
         select { -webkit-appearance: none; appearance: none; }
         
         /* Hide native date picker icon to use custom trigger area */
-        #date-input::-webkit-calendar-picker-indicator {
+        #date-input::-webkit-calendar-picker-indicator,
+        #time-input::-webkit-calendar-picker-indicator {
             display: none;
         }
         
@@ -351,6 +380,21 @@
         
         <canvas id="confetti-canvas"></canvas>
         <div id="blur-backdrop" class="blur-backdrop" onclick="closeAllOverlays()"></div>
+
+        <!-- ALARM SCREEN -->
+        <div id="alarm-screen" class="alarm-screen">
+            <div class="pulse-ring"></div>
+            <div class="pulse-ring"></div>
+            <div class="pulse-ring"></div>
+            <div class="z-10 flex flex-col items-center text-center p-8">
+                <i data-lucide="bell-ring" class="w-16 h-16 mb-4 animate-bounce"></i>
+                <h1 class="text-3xl font-bold mb-2">Wake Up!</h1>
+                <p class="text-lg opacity-90 mb-8" id="alarm-task-name">Task Name Here</p>
+                <button onclick="stopAlarm()" class="bg-white text-red-500 px-8 py-3 rounded-full font-bold text-lg shadow-lg active:scale-95 transition-transform">
+                    Stop Alarm
+                </button>
+            </div>
+        </div>
 
         <!-- MENU OVERLAY -->
         <div id="nav-menu" class="slide-menu shadow-2xl">
@@ -396,7 +440,7 @@
             
             <!-- Footer Credit -->
             <div class="p-6 border-t border-gray-200 dark:border-gray-800 text-center">
-                <p class="text-xs font-medium text-gray-400 uppercase tracking-widest mb-1">Daily Focus v2.4</p>
+                <p class="text-xs font-medium text-gray-400 uppercase tracking-widest mb-1">Daily Focus v2.7</p>
                 <p class="text-[10px] text-gray-300 dark:text-gray-600 font-medium">
                     Created by <span class="text-gray-500 dark:text-gray-400 font-bold">Anand Malviya</span>
                 </p>
@@ -500,11 +544,9 @@
             <!-- Injected via JS -->
         </div>
         
-        <!-- Date Radial Dial -->
-        <div class="date-radial-container" id="date-radial-menu">
-            <!-- Background is now inserted via CSS pseudo-backdrop -->
-            <div class="date-radial-backdrop" onclick="toggleDateRadial()"></div>
-            <!-- JS Injected Satellites -->
+        <!-- Generic Picker Radial Container (Shared by Date, Time, Freq) -->
+        <div class="picker-radial-container" id="picker-radial-menu">
+            <!-- Injected via JS -->
         </div>
 
         <!-- Input Overlay -->
@@ -530,21 +572,27 @@
                 <!-- Date -->
                 <div>
                     <label class="text-[10px] uppercase font-bold text-gray-400 tracking-wider ml-1 mb-1 block" id="date-label">Due Date</label>
-                    <!-- Custom Click Area for Radial Date -->
-                    <div class="ios-input-group cursor-pointer" onclick="toggleDateRadial()">
+                    <div class="ios-input-group cursor-pointer" onclick="openRadialPicker('date')">
                         <i data-lucide="calendar" class="w-4 h-4 text-ios-blue flex-shrink-0"></i>
                         <input type="text" id="date-display" class="pointer-events-none w-full bg-transparent" readonly value="Today">
-                        <!-- Hidden real input -->
                         <input type="date" id="date-input" class="absolute inset-0 opacity-0 cursor-pointer pointer-events-none"> 
-                        <!-- Pointer events none here initially to let parent div handle click, then we toggle via JS for custom -->
                     </div>
                 </div>
-                <!-- Time -->
+                <!-- Time + Alarm Toggle -->
                 <div>
-                    <label class="text-[10px] uppercase font-bold text-gray-400 tracking-wider ml-1 mb-1 block">Reminder Time</label>
-                    <div class="ios-input-group">
+                    <label class="text-[10px] uppercase font-bold text-gray-400 tracking-wider ml-1 mb-1 block flex justify-between">
+                        <span>Reminder Time</span>
+                        <span class="flex items-center gap-1 cursor-pointer" onclick="toggleAlarmSwitch(event)">
+                             <i data-lucide="bell" class="w-3 h-3" id="alarm-icon"></i>
+                             <span id="alarm-text" class="text-[9px]">Notify</span>
+                        </span>
+                    </label>
+                    <div class="ios-input-group cursor-pointer" onclick="openRadialPicker('time')">
                         <i data-lucide="clock" class="w-4 h-4 text-ios-blue flex-shrink-0"></i>
-                        <input type="time" id="time-input">
+                        <input type="text" id="time-display" class="pointer-events-none w-full bg-transparent" readonly placeholder="None">
+                        <input type="time" id="time-input" class="absolute inset-0 opacity-0 cursor-pointer pointer-events-none">
+                        <!-- Hidden Alarm State -->
+                        <input type="checkbox" id="alarm-input" class="hidden"> 
                     </div>
                 </div>
             </div>
@@ -553,13 +601,10 @@
             <div class="flex gap-3">
                  <div class="flex-1">
                     <label class="text-[10px] uppercase font-bold text-gray-400 tracking-wider ml-1 mb-1 block">Frequency</label>
-                    <div class="ios-input-group">
+                    <div class="ios-input-group cursor-pointer" onclick="openRadialPicker('freq')">
                         <i data-lucide="repeat" class="w-4 h-4 text-ios-blue flex-shrink-0"></i>
-                        <select id="repeat-select" onchange="handleRepeatChange()">
-                            <option value="once">One-time</option>
-                            <option value="daily">Every Day</option>
-                            <option value="until">Every Day Until...</option>
-                        </select>
+                        <input type="text" id="freq-display" class="pointer-events-none w-full bg-transparent" readonly value="One-time">
+                        <select id="repeat-select" class="hidden"><option value="once">One-time</option><option value="daily">Daily</option><option value="weekly">Weekly</option><option value="until">Until...</option></select>
                     </div>
                 </div>
                  <div class="flex-1 hidden flex-col" id="end-date-container">
@@ -633,7 +678,8 @@
         let lastDeletedGoal = null;
         let toastTimeout;
         const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        
+        let alarmInterval;
+
         document.addEventListener('DOMContentLoaded', () => {
             lucide.createIcons();
             checkNewDay();
@@ -654,94 +700,191 @@
             document.getElementById('date-display').value = "Today";
             
             checkIOSInstall();
+            
+            // Manual Listeners for hidden inputs to update display text
+            document.getElementById('time-input').addEventListener('change', (e) => {
+                 document.getElementById('time-display').value = e.target.value;
+            });
+             document.getElementById('date-input').addEventListener('change', (e) => {
+                 const d = new Date(e.target.value);
+                 if(!isNaN(d.getTime())) {
+                    document.getElementById('date-display').value = d.toLocaleDateString('en-US', {month:'short', day:'numeric'});
+                 }
+            });
         });
 
-        // --- Date Radial Logic ---
-        function toggleDateRadial() {
-            // Regenerate dates every time we open to keep them fresh
-            renderDateRadialItems();
+        // --- Alarm Logic ---
+        function toggleAlarmSwitch(e) {
+            e.stopPropagation();
+            const input = document.getElementById('alarm-input');
+            const icon = document.getElementById('alarm-icon');
+            const text = document.getElementById('alarm-text');
             
-            const container = document.getElementById('date-radial-menu');
-            if (container.classList.contains('open')) {
-                container.classList.remove('open');
+            input.checked = !input.checked;
+            
+            if(input.checked) {
+                icon.setAttribute('class', 'w-3 h-3 text-red-500 fill-red-500');
+                text.textContent = "Alarm";
+                text.classList.add('text-red-500', 'font-bold');
             } else {
-                playPopSound();
-                container.classList.add('open');
+                icon.setAttribute('class', 'w-3 h-3');
+                text.textContent = "Notify";
+                text.classList.remove('text-red-500', 'font-bold');
             }
         }
 
-        function renderDateRadialItems() {
-            const container = document.getElementById('date-radial-menu');
+        function playAlarmSound() {
+             if (audioCtx.state === 'suspended') audioCtx.resume();
+             
+             // Create a simple looping beep
+             const osc = audioCtx.createOscillator();
+             const gain = audioCtx.createGain();
+             
+             osc.type = 'square';
+             osc.frequency.setValueAtTime(880, audioCtx.currentTime); // A5
+             
+             // Beep-beep pattern using gain modulation
+             gain.gain.setValueAtTime(0.5, audioCtx.currentTime);
+             gain.gain.setValueAtTime(0, audioCtx.currentTime + 0.1);
+             gain.gain.setValueAtTime(0.5, audioCtx.currentTime + 0.2);
+             gain.gain.setValueAtTime(0, audioCtx.currentTime + 0.3);
+             
+             osc.connect(gain);
+             gain.connect(audioCtx.destination);
+             
+             osc.start();
+             // Stop after 0.4s (one pattern), repeat via interval if needed or just loop node? 
+             // Easier to restart oscillator or loop a buffer. Let's just use setInterval for simplicity in this single file context.
+             osc.stop(audioCtx.currentTime + 0.4);
+        }
+
+        function startAlarmLoop() {
+            playAlarmSound();
+            alarmInterval = setInterval(playAlarmSound, 1000);
+        }
+
+        function stopAlarm() {
+            clearInterval(alarmInterval);
+            document.getElementById('alarm-screen').classList.remove('active');
+        }
+        
+        function triggerAlarm(taskName) {
+            document.getElementById('alarm-task-name').textContent = taskName;
+            document.getElementById('alarm-screen').classList.add('active');
+            startAlarmLoop();
+        }
+        
+        // --- Generic Radial Picker Logic ---
+        function openRadialPicker(type) {
+            const container = document.getElementById('picker-radial-menu');
+            // Re-render based on type
+            renderPickerItems(type);
+            playPopSound();
+            container.classList.add('open');
+        }
+        
+        function closeRadialPicker() {
+            document.getElementById('picker-radial-menu').classList.remove('open');
+        }
+
+        function renderPickerItems(type) {
+            const container = document.getElementById('picker-radial-menu');
+            container.innerHTML = '<div class="picker-radial-backdrop" onclick="closeRadialPicker()"></div>';
             
-            // Clear only contents except backdrop (backdrop is now hardcoded in HTML)
-            // Actually, we need to preserve the backdrop div if we clear innerHTML
-            // So let's select it or recreate it.
-            container.innerHTML = '<div class="date-radial-backdrop" onclick="toggleDateRadial()"></div>';
+            let items = [];
+            let centerIcon = '';
+            let centerLabel = '';
+            let onCenterClick = null;
             
-            const today = new Date();
-            const options = [];
-            
-            for(let i=0; i<5; i++) {
-                const d = new Date();
-                d.setDate(today.getDate() + i);
-                let label = d.toLocaleDateString('en-US', {weekday:'short'});
-                if (i === 0) label = "Today";
-                if (i === 1) label = "Tmw";
-                options.push({ date: d, label: label, day: d.getDate() });
+            if (type === 'date') {
+                // Date logic
+                const today = new Date();
+                for(let i=0; i<5; i++) {
+                    const d = new Date();
+                    d.setDate(today.getDate() + i);
+                    let label = d.toLocaleDateString('en-US', {weekday:'short'});
+                    if (i === 0) label = "Today";
+                    if (i === 1) label = "Tmw";
+                    items.push({ 
+                        label: label, 
+                        sub: d.getDate(),
+                        action: () => selectDate(d, label)
+                    });
+                }
+                centerIcon = 'calendar';
+                centerLabel = 'Custom';
+                onCenterClick = () => triggerNativeInput('date-input');
+            } 
+            else if (type === 'time') {
+                // Time logic
+                const now = new Date();
+                const addMinutes = (min) => {
+                    const d = new Date(now.getTime() + min * 60000);
+                    return d.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit', hour12: false});
+                };
+                items = [
+                    { label: '+15m', sub: addMinutes(15), action: () => selectTime(addMinutes(15)) },
+                    { label: '+30m', sub: addMinutes(30), action: () => selectTime(addMinutes(30)) },
+                    { label: '+1h',  sub: addMinutes(60), action: () => selectTime(addMinutes(60)) },
+                    { label: '+2h',  sub: addMinutes(120), action: () => selectTime(addMinutes(120)) },
+                    { label: '+3h',  sub: addMinutes(180), action: () => selectTime(addMinutes(180)) }
+                ];
+                centerIcon = 'clock';
+                centerLabel = 'Custom';
+                onCenterClick = () => triggerNativeInput('time-input');
+            }
+            else if (type === 'freq') {
+                // Frequency logic
+                items = [
+                    { label: 'Once', sub: '1x', action: () => selectFreq('once', 'One-time') },
+                    { label: 'Daily', sub: 'Every day', action: () => selectFreq('daily', 'Daily') },
+                    { label: 'Weekly', sub: '7 days', action: () => selectFreq('weekly', 'Weekly') }, 
+                    { label: 'Until...', sub: 'End date', action: () => selectFreq('until', 'Until...') }
+                ];
+                centerIcon = 'x';
+                centerLabel = 'Cancel';
+                onCenterClick = closeRadialPicker;
             }
 
-            options.forEach(opt => {
+            // Render Satellites
+            items.forEach((item, index) => {
                 const el = document.createElement('div');
-                el.className = 'date-satellite';
-                el.innerHTML = `<span>${opt.label}</span><span class="text-xs opacity-70">${opt.day}</span>`;
-                el.onclick = (e) => {
-                    e.stopPropagation();
-                    selectDate(opt.date, opt.label);
-                };
+                el.className = 'picker-satellite';
+                el.innerHTML = `<span>${item.label}</span>${item.sub ? `<span class="opacity-70 text-[9px]">${item.sub}</span>` : ''}`;
+                el.onclick = (e) => { e.stopPropagation(); item.action(); };
+                
+                // Position logic
+                const count = items.length;
+                const angleStep = (360 / count); 
+                const startAngle = -90; 
+                const radius = 90; 
+                const angle = (startAngle + (index * angleStep)) * (Math.PI / 180);
+                
+                const x = Math.round(radius * Math.cos(angle));
+                const y = Math.round(radius * Math.sin(angle));
+                
+                // Set CSS vars for transition
+                el.style.setProperty('--tx', `${x}px`);
+                el.style.setProperty('--ty', `${y}px`);
+                el.style.transitionDelay = `${index * 0.05}s`;
+                
                 container.appendChild(el);
             });
 
+            // Render Center
             const center = document.createElement('div');
-            center.className = 'date-center-btn';
-            center.innerHTML = `<i data-lucide="calendar" class="w-5 h-5 mb-1"></i><span>Custom</span>`;
+            center.className = 'picker-center-btn';
+            center.innerHTML = `<i data-lucide="${centerIcon}" class="w-5 h-5 mb-1"></i><span>${centerLabel}</span>`;
             center.onclick = (e) => {
                 e.stopPropagation();
-                // Close radial menu
-                document.getElementById('date-radial-menu').classList.remove('open');
-                
-                // Trigger native picker
-                const picker = document.getElementById('date-input');
-                
-                // Enable pointer events and visibility
-                picker.style.pointerEvents = 'auto'; 
-                picker.style.opacity = '0'; // Keep it invisible but clickable
-                picker.style.display = 'block'; // Ensure it takes space (even if positioned absolute)
-
-                // Try to focus first (sometimes helps on mobile)
-                picker.focus();
-                
-                // Use showPicker if available, else click
-                if('showPicker' in HTMLInputElement.prototype) {
-                    try { 
-                        picker.showPicker(); 
-                    } catch(err) { 
-                        // If showPicker fails or throws security error, fallback
-                        picker.click(); 
-                    } 
-                } else {
-                    picker.click(); 
-                }
-                
-                // Re-disable pointer events after a short delay to prevent interference with custom radial trigger
-                setTimeout(() => {
-                    picker.style.pointerEvents = 'none';
-                }, 1000);
+                onCenterClick();
             };
             container.appendChild(center);
             
             lucide.createIcons();
         }
 
+        // --- Input Helpers ---
         function selectDate(dateObj, label) {
             const input = document.getElementById('date-input');
             const yyyy = dateObj.getFullYear();
@@ -749,16 +892,38 @@
             const dd = String(dateObj.getDate()).padStart(2, '0');
             input.value = `${yyyy}-${mm}-${dd}`;
             document.getElementById('date-display').value = label;
-            
-            document.getElementById('date-radial-menu').classList.remove('open');
+            closeRadialPicker();
         }
         
-        document.getElementById('date-input').addEventListener('change', (e) => {
-            const d = new Date(e.target.value);
-            if(!isNaN(d.getTime())) {
-                document.getElementById('date-display').value = d.toLocaleDateString('en-US', {month:'short', day:'numeric'});
+        function selectTime(val) {
+            document.getElementById('time-input').value = val;
+            document.getElementById('time-display').value = val;
+            closeRadialPicker();
+        }
+        
+        function selectFreq(val, label) {
+            document.getElementById('repeat-select').value = val;
+            document.getElementById('freq-display').value = label;
+            handleRepeatChange();
+            closeRadialPicker();
+        }
+        
+        function triggerNativeInput(id) {
+            closeRadialPicker();
+            const picker = document.getElementById(id);
+            
+            // Enable temporarily
+            picker.style.pointerEvents = 'auto';
+            picker.style.opacity = '0'; 
+            
+            if('showPicker' in HTMLInputElement.prototype) {
+                try { picker.showPicker(); } catch(err) { picker.click(); }
+            } else {
+                picker.click();
             }
-        });
+            
+            setTimeout(() => { picker.style.pointerEvents = 'none'; }, 1000);
+        }
 
 
         // --- iOS PWA Logic ---
@@ -796,7 +961,11 @@
                 if (g.repeat === 'until' && g.date <= today && (!g.endDate || today <= g.endDate)) isForToday = true;
 
                 if (isForToday && !g.completed && g.time === currentTime && !g.notified) {
-                    sendNotification(g.text);
+                    if(g.isAlarm) {
+                        triggerAlarm(g.text);
+                    } else {
+                        sendNotification(g.text);
+                    }
                     g.notified = true;
                     changes = true;
                 }
@@ -962,9 +1131,9 @@
             const radial = document.getElementById('radial-menu');
             if(radial && radial.classList.contains('open')) toggleRadialMenu();
             
-            // Close date radial if open
-            const dateRadial = document.getElementById('date-radial-menu');
-            if(dateRadial && dateRadial.classList.contains('open')) dateRadial.classList.remove('open');
+            // Close generic radial if open
+            const pickerRadial = document.getElementById('picker-radial-menu');
+            if(pickerRadial && pickerRadial.classList.contains('open')) pickerRadial.classList.remove('open');
         }
 
         function openModal(id) {
@@ -1117,6 +1286,7 @@
             const time = document.getElementById('time-input').value;
             const repeat = document.getElementById('repeat-select').value;
             const endDate = document.getElementById('end-date-input').value;
+            const isAlarm = document.getElementById('alarm-input').checked; // Get alarm state
 
             if (text) {
                 if (time) requestNotificationPermission();
@@ -1124,6 +1294,7 @@
                 const newGoal = { 
                     id: Date.now(), text, date, time, repeat, endDate,
                     completed: false, notified: false,
+                    isAlarm: isAlarm, // Save alarm state
                     categoryKey: selectedCategoryKey, subTasks: [], expanded: false
                 };
                 goals.push(newGoal);
@@ -1250,7 +1421,7 @@
                     
                     const isLast = i === list.length - 1;
                     let metaHTML = '';
-                    if (g.time) metaHTML += `<span class="flex items-center gap-1"><i data-lucide="clock" class="w-3 h-3"></i>${g.time}</span>`;
+                    if (g.time) metaHTML += `<span class="flex items-center gap-1"><i data-lucide="${g.isAlarm ? 'bell-ring' : 'clock'}" class="w-3 h-3 ${g.isAlarm ? 'text-red-500' : ''}"></i>${g.time}</span>`;
                     if (g.repeat === 'daily') metaHTML += `<span class="flex items-center gap-1"><i data-lucide="repeat" class="w-3 h-3"></i>Daily</span>`;
                     if (g.repeat === 'until') metaHTML += `<span class="flex items-center gap-1"><i data-lucide="calendar-days" class="w-3 h-3"></i>Until ${g.endDate}</span>`;
                     metaHTML += `<span class="flex items-center gap-1 ml-1 text-[${cat.color}]"><i data-lucide="${cat.icon}" class="w-3 h-3"></i></span>`;
