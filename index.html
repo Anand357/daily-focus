@@ -1,0 +1,1265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+    
+    <!-- iOS PWA Configuration -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Daily Focus">
+    <meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+    
+    <!-- App Icon (You can replace this href with a real URL to a png icon) -->
+    <link rel="apple-touch-icon" href="https://img.icons8.com/fluency/512/checked-checkbox.png">
+
+    <title>Daily Focus - Goal Tracker</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        ios: {
+                            bg: '#F2F2F7',
+                            bgDark: '#000000',
+                            card: '#FFFFFF',
+                            cardDark: '#1C1C1E',
+                            blue: '#007AFF',
+                            green: '#34C759',
+                            red: '#FF3B30',
+                            orange: '#FF9500',
+                            purple: '#AF52DE',
+                            separator: '#C6C6C8',
+                            separatorDark: '#38383A',
+                            label: '#8E8E93',
+                        }
+                    },
+                    boxShadow: {
+                        'glow': '0 0 10px var(--glow-color)',
+                        'card': '0 4px 20px rgba(0,0,0,0.08)',
+                    },
+                    animation: {
+                        'bounce-slight': 'bounce-slight 0.3s ease-in-out',
+                        'float': 'float 3s ease-in-out infinite',
+                        'slide-in-left': 'slideInLeft 0.3s cubic-bezier(0.16, 1, 0.3, 1)',
+                        'slide-up': 'slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1)',
+                    },
+                    keyframes: {
+                        'bounce-slight': {
+                            '0%, 100%': { transform: 'scale(1)' },
+                            '50%': { transform: 'scale(0.98)' },
+                        },
+                        'float': {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-5px)' },
+                        },
+                        slideInLeft: {
+                            '0%': { transform: 'translateX(-100%)' },
+                            '100%': { transform: 'translateX(0)' },
+                        },
+                        slideUp: {
+                            '0%': { transform: 'translateY(100%)' },
+                            '100%': { transform: 'translateY(0)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Safe Area Insets for iOS Notch/Dynamic Island */
+        :root {
+            --sat: env(safe-area-inset-top);
+            --sab: env(safe-area-inset-bottom);
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            transition: background-color 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            -webkit-tap-highlight-color: transparent;
+            /* Prevent pull-to-refresh on mobile */
+            overscroll-behavior-y: none;
+            /* Padding for Notch */
+            padding-top: var(--sat);
+            padding-bottom: var(--sab);
+        }
+
+        /* --- iOS Checkbox --- */
+        .ios-checkbox input:checked + div {
+            background-color: var(--active-color, #007AFF);
+            border-color: var(--active-color, #007AFF);
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        .ios-checkbox div {
+            border: 2px solid #C7C7CC;
+            transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .dark .ios-checkbox div { border-color: #48484A; }
+        .group:hover .ios-checkbox div { border-color: var(--active-color, #C7C7CC); opacity: 0.8; }
+        .ios-checkbox input:checked + div svg { transform: scale(1) rotate(0deg); }
+        .ios-checkbox div svg { transform: scale(0) rotate(-45deg); transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); }
+
+        /* Subtask Checkbox */
+        .sub-checkbox input:checked + div { background-color: #8E8E93; border-color: #8E8E93; }
+        .sub-checkbox div { border: 1.5px solid #C7C7CC; }
+        
+        /* --- List Animations --- */
+        @keyframes cascadeIn {
+            from { opacity: 0; transform: translateY(15px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .goal-item { animation: cascadeIn 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) forwards; opacity: 0; }
+
+        /* --- Glass Header --- */
+        .glass-header {
+            background-color: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(25px) saturate(180%);
+            -webkit-backdrop-filter: blur(25px) saturate(180%);
+            border-bottom: 0.5px solid rgba(0,0,0,0.05);
+            transition: background-color 0.3s ease;
+            /* Adjust for Notch */
+            padding-top: max(12px, 10px); 
+        }
+        .dark .glass-header { background-color: rgba(28, 28, 30, 0.7); border-bottom: 0.5px solid rgba(255,255,255,0.1); }
+
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* --- Segmented Control --- */
+        .segmented-control {
+            background-color: rgba(118, 118, 128, 0.12);
+            padding: 3px; border-radius: 9px; display: flex; position: relative;
+        }
+        .dark .segmented-control { background-color: rgba(118, 118, 128, 0.24); }
+        
+        .segment-btn {
+            flex: 1; text-align: center; font-size: 13px; font-weight: 600;
+            padding: 6px 0; border-radius: 7px; z-index: 2; cursor: pointer;
+            transition: color 0.2s; color: #8E8E93;
+        }
+        .segment-btn.active { color: black; }
+        .dark .segment-btn.active { color: white; }
+        
+        .segment-indicator {
+            position: absolute; top: 3px; left: 3px; height: calc(100% - 6px);
+            background: white; border-radius: 7px;
+            box-shadow: 0 3px 8px rgba(0,0,0,0.12), 0 3px 1px rgba(0,0,0,0.04);
+            transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+            z-index: 1; pointer-events: none;
+        }
+        .dark .segment-indicator { background: #636366; }
+
+        /* --- Radial Menu --- */
+        .radial-menu-container {
+            position: absolute; bottom: calc(30px + var(--sab)); left: 50%; transform: translateX(-50%);
+            z-index: 40; width: 64px; height: 64px;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .fab-main {
+            width: 64px; height: 64px; border-radius: 50%;
+            background: linear-gradient(135deg, #007AFF, #005ecb);
+            color: white; display: flex; align-items: center; justify-content: center;
+            box-shadow: 0 8px 20px rgba(0,122,255,0.3);
+            z-index: 50; transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+            cursor: pointer;
+        }
+        .fab-main:active { transform: scale(0.9); }
+        .fab-main.active { transform: rotate(45deg); background: #1C1C1E; box-shadow: 0 4px 10px rgba(0,0,0,0.3); }
+        .dark .fab-main.active { background: #3A3A3C; }
+
+        .satellite {
+            position: absolute; width: 48px; height: 48px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            color: white; box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            opacity: 0; transform: scale(0.5); pointer-events: none;
+            transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+            z-index: 45; cursor: pointer;
+        }
+        .radial-menu-container.open .satellite { pointer-events: auto; }
+        .radial-menu-container.open .satellite:nth-child(1) { transform: translate(-65px, -45px) scale(1); opacity: 1; transition-delay: 0.05s; }
+        .radial-menu-container.open .satellite:nth-child(2) { transform: translate(-22px, -85px) scale(1); opacity: 1; transition-delay: 0.1s; }
+        .radial-menu-container.open .satellite:nth-child(3) { transform: translate(22px, -85px) scale(1); opacity: 1; transition-delay: 0.15s; }
+        .radial-menu-container.open .satellite:nth-child(4) { transform: translate(65px, -45px) scale(1); opacity: 1; transition-delay: 0.2s; }
+
+        /* --- Overlays --- */
+        .blur-backdrop {
+            position: absolute; inset: 0; background: rgba(0,0,0,0.0);
+            backdrop-filter: blur(0px); pointer-events: none; transition: all 0.4s ease; z-index: 55;
+        }
+        .blur-backdrop.active { background: rgba(0,0,0,0.2); backdrop-filter: blur(4px); pointer-events: auto; }
+        .dark .blur-backdrop.active { background: rgba(0,0,0,0.5); }
+
+        .input-overlay {
+            position: absolute; bottom: calc(34px + var(--sab)); left: 16px; right: 16px;
+            background: rgba(255, 255, 255, 0.98);
+            border-radius: 28px; padding: 16px;
+            box-shadow: 0 15px 50px rgba(0,0,0,0.15), 0 5px 15px rgba(0,0,0,0.05);
+            transform: scale(0.9) translateY(20px); opacity: 0; pointer-events: none;
+            transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); z-index: 60;
+            display: flex; flex-direction: column; gap: 12px; border: 1px solid rgba(0,0,0,0.05);
+        }
+        .dark .input-overlay { background: #1C1C1E; border: 1px solid #38383A; }
+        .input-overlay.visible { transform: scale(1) translateY(0); opacity: 1; pointer-events: auto; }
+
+        /* --- Slide-in Menu --- */
+        .slide-menu {
+            position: absolute; top: 0; left: 0; bottom: 0; width: 80%; max-width: 300px;
+            background: #F2F2F7; z-index: 70;
+            transform: translateX(-100%); transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            border-right: none; 
+            display: flex; flex-direction: column;
+            padding-top: var(--sat);
+            padding-bottom: var(--sab);
+        }
+        .dark .slide-menu { background: #000000; }
+        .slide-menu.open { transform: translateX(0); }
+        
+        .menu-item {
+            padding: 16px 20px; display: flex; items-center; gap: 12px;
+            font-size: 16px; color: #1C1C1E; cursor: pointer;
+            transition: background 0.2s;
+        }
+        .dark .menu-item { color: white; }
+        .menu-item:active { background: rgba(0,0,0,0.05); }
+        .dark .menu-item:active { background: rgba(255,255,255,0.1); }
+
+        /* --- Full Screen Modal --- */
+        .fs-modal {
+            position: absolute; inset: 0; background: #F2F2F7; z-index: 80;
+            transform: translateY(100%); transition: transform 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+            display: flex; flex-direction: column;
+            padding-top: var(--sat);
+        }
+        .dark .fs-modal { background: #000000; }
+        .fs-modal.open { transform: translateY(0); }
+
+        /* Form Controls */
+        .ios-input-group {
+            display: flex; align-items: center; gap: 8px;
+            background: #F2F2F7; padding: 8px 12px; border-radius: 12px;
+            flex: 1; transition: background-color 0.2s;
+        }
+        .dark .ios-input-group { background: #2C2C2E; }
+        .ios-input-group input, .ios-input-group select {
+            background: transparent; border: none; outline: none;
+            font-size: 14px; color: #1C1C1E; width: 100%;
+        }
+        .dark .ios-input-group input, .dark .ios-input-group select { color: white; }
+        select { -webkit-appearance: none; appearance: none; }
+        
+        /* Toast */
+        .toast {
+            position: absolute; bottom: 100px; left: 50%; transform: translateX(-50%) translateY(20px);
+            background: rgba(30, 30, 30, 0.9); backdrop-filter: blur(10px);
+            color: white; padding: 12px 24px; 
+            display: flex; align-items: center; gap: 16px;
+            border-radius: 99px; box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+            opacity: 0; pointer-events: none; transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+            z-index: 100; font-size: 14px;
+        }
+        .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); pointer-events: auto; }
+        .dark .toast { background: rgba(255, 255, 255, 0.9); color: black; }
+
+        .clear-btn { font-size: 13px; color: #8E8E93; text-align: center; margin-top: 20px; cursor: pointer; transition: color 0.2s; }
+        .clear-btn:hover { color: #FF3B30; }
+
+        /* IOS Install Prompt */
+        #ios-install-prompt {
+            position: fixed; bottom: 0; left: 0; right: 0;
+            background: rgba(255,255,255,0.95); backdrop-filter: blur(10px);
+            border-top-left-radius: 20px; border-top-right-radius: 20px;
+            padding: 20px; z-index: 200; box-shadow: 0 -5px 30px rgba(0,0,0,0.15);
+            transform: translateY(100%); transition: transform 0.4s cubic-bezier(0.32, 0.72, 0, 1);
+            padding-bottom: max(20px, var(--sab));
+        }
+        .dark #ios-install-prompt { background: rgba(28,28,30,0.95); border-top: 1px solid rgba(255,255,255,0.1); }
+        #ios-install-prompt.show { transform: translateY(0); }
+
+        #confetti-canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 50; }
+        input[type="time"]::-webkit-calendar-picker-indicator, input[type="date"]::-webkit-calendar-picker-indicator { cursor: pointer; opacity: 0.6; filter: invert(0.5); }
+        .dark input[type="time"]::-webkit-calendar-picker-indicator, .dark input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(1); }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center sm:p-4 p-0 bg-ios-bg dark:bg-black text-black dark:text-white transition-colors duration-500">
+
+    <!-- Device Container -->
+    <div id="app-container" class="w-full max-w-md bg-ios-bg dark:bg-black sm:rounded-[44px] sm:shadow-2xl overflow-hidden flex flex-col h-[100vh] sm:h-[85vh] relative sm:border-[10px] sm:border-gray-800 dark:sm:border-gray-700 box-content transition-colors duration-300">
+        
+        <canvas id="confetti-canvas"></canvas>
+        <div id="blur-backdrop" class="blur-backdrop" onclick="closeAllOverlays()"></div>
+
+        <!-- MENU OVERLAY -->
+        <div id="nav-menu" class="slide-menu shadow-2xl">
+            <div class="p-6 pt-12 pb-4 border-b border-gray-200 dark:border-gray-800 flex flex-col gap-4">
+                <!-- Menu Header Controls -->
+                <div class="flex justify-between items-center">
+                    <!-- Menu Title -->
+                    <div>
+                        <h2 class="text-2xl font-bold">Menu</h2>
+                        <p class="text-sm text-gray-500">Manage your experience</p>
+                    </div>
+                    <!-- Theme Toggle (Right) -->
+                    <button onclick="toggleAppTheme()" class="p-2 rounded-full bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors" aria-label="Toggle Theme">
+                        <i data-lucide="moon" class="w-5 h-5 text-gray-600 dark:hidden"></i>
+                        <i data-lucide="sun" class="w-5 h-5 text-yellow-400 hidden dark:block"></i>
+                    </button>
+                </div>
+            </div>
+            
+            <div class="flex-1 overflow-y-auto py-2">
+                <div class="menu-item" onclick="openModal('categories-modal')">
+                    <i data-lucide="palette" class="w-5 h-5 text-ios-blue"></i>
+                    <span>Customize Categories</span>
+                </div>
+                <div class="menu-item" onclick="openModal('stats-modal')">
+                    <i data-lucide="bar-chart-2" class="w-5 h-5 text-ios-orange"></i>
+                    <span>Statistics</span>
+                </div>
+                <div class="menu-item" onclick="exportData()">
+                    <i data-lucide="download" class="w-5 h-5 text-ios-green"></i>
+                    <span>Backup Data</span>
+                </div>
+                <div class="menu-item relative">
+                    <i data-lucide="upload" class="w-5 h-5 text-ios-purple"></i>
+                    <span>Restore Data</span>
+                    <input type="file" onchange="importData(this)" class="absolute inset-0 opacity-0 cursor-pointer">
+                </div>
+                <div class="menu-item mt-8 text-red-500" onclick="resetApp()">
+                    <i data-lucide="trash-2" class="w-5 h-5"></i>
+                    <span>Reset App</span>
+                </div>
+            </div>
+            <div class="p-4 text-xs text-center text-gray-400">Daily Focus v1.8 (iOS)</div>
+        </div>
+
+        <!-- CATEGORIES MODAL -->
+        <div id="categories-modal" class="fs-modal">
+            <div class="p-4 pt-6 flex items-center justify-between border-b border-gray-200 dark:border-gray-800 bg-white dark:bg-black">
+                <h2 class="text-xl font-bold">Categories</h2>
+                <button onclick="closeModal('categories-modal')" class="text-ios-blue font-semibold">Done</button>
+            </div>
+            <div class="p-4 space-y-4 overflow-y-auto flex-1" id="categories-editor-list"></div>
+        </div>
+
+        <!-- STATS MODAL -->
+        <div id="stats-modal" class="fs-modal">
+            <div class="p-4 pt-6 flex items-center justify-between border-b border-gray-200 dark:border-gray-800 bg-white dark:bg-black">
+                <h2 class="text-xl font-bold">Statistics</h2>
+                <button onclick="closeModal('stats-modal')" class="text-ios-blue font-semibold">Close</button>
+            </div>
+            <div class="p-6 space-y-6">
+                <div class="bg-white dark:bg-ios-cardDark p-6 rounded-2xl shadow-sm text-center">
+                    <i data-lucide="check-circle-2" class="w-10 h-10 text-ios-green mx-auto mb-2"></i>
+                    <h3 class="text-3xl font-bold" id="stat-completed">0</h3>
+                    <p class="text-sm text-gray-500">Tasks Completed</p>
+                </div>
+                 <div class="grid grid-cols-2 gap-4">
+                     <div class="bg-white dark:bg-ios-cardDark p-4 rounded-2xl shadow-sm text-center">
+                        <h3 class="text-2xl font-bold" id="stat-active">0</h3>
+                        <p class="text-xs text-gray-500 mt-1">Active</p>
+                     </div>
+                     <div class="bg-white dark:bg-ios-cardDark p-4 rounded-2xl shadow-sm text-center">
+                        <h3 class="text-2xl font-bold text-ios-orange" id="stat-streak">0</h3>
+                        <p class="text-xs text-gray-500 mt-1">Day Streak</p>
+                     </div>
+                 </div>
+            </div>
+        </div>
+
+        <!-- Header -->
+        <div class="glass-header pt-12 pb-3 px-6 z-10 sticky top-0 flex flex-col gap-3">
+            <div class="flex justify-between items-start">
+                <div>
+                    <h2 class="text-[13px] font-bold text-ios-blue uppercase tracking-wide mb-1 opacity-90 flex items-center gap-1.5">
+                        <span id="current-day">Today</span>
+                        <span class="w-1 h-1 rounded-full bg-ios-blue/50"></span>
+                        <span id="live-clock" class="tabular-nums">00:00</span>
+                    </h2>
+                    <h1 class="text-[32px] leading-none font-bold tracking-tight text-gray-900 dark:text-white transition-colors" id="greeting">Hello</h1>
+                </div>
+                
+                <div class="flex gap-2 items-center">
+                    <div class="bg-orange-50 dark:bg-orange-900/20 px-3 py-1.5 rounded-full flex items-center gap-1.5 border border-orange-100 dark:border-orange-900/30 mr-1">
+                        <i data-lucide="flame" class="w-4 h-4 text-orange-500 fill-orange-500"></i>
+                        <span id="streak-count" class="text-xs font-bold text-orange-600 dark:text-orange-400">0</span>
+                    </div>
+                    <button onclick="toggleNav()" class="p-2 rounded-full hover:bg-gray-200 dark:hover:bg-gray-700 active:scale-90 transition-transform">
+                        <i data-lucide="menu" class="w-6 h-6 text-gray-800 dark:text-white"></i>
+                    </button>
+                </div>
+            </div>
+            
+            <div class="segmented-control mt-1">
+                <div class="segment-indicator" id="segment-indicator" style="width: 32.5%;"></div>
+                <div class="segment-btn active" onclick="setFilter('all', this)" id="btn-all">All</div>
+                <div class="segment-btn" onclick="setFilter('active', this)" id="btn-active">Active</div>
+                <div class="segment-btn" onclick="setFilter('done', this)" id="btn-done">Done</div>
+            </div>
+
+            <div class="pb-1 relative">
+                <div class="flex justify-between text-[11px] font-semibold text-gray-400 mb-2 px-0.5">
+                    <span id="progress-text">0% Complete</span>
+                    <span id="tasks-count">0/0</span>
+                </div>
+                <div class="w-full bg-gray-200 dark:bg-gray-800 rounded-full h-1.5 overflow-hidden">
+                    <div id="progress-bar" class="h-1.5 rounded-full transition-all duration-700 cubic-bezier(0.34, 1.56, 0.64, 1)" 
+                         style="width: 0%; background-color: var(--theme-color, #007AFF); box-shadow: 0 0 12px var(--theme-color, #007AFF);"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Scrollable Content -->
+        <div class="flex-1 overflow-y-auto no-scrollbar p-5 space-y-4 bg-ios-bg dark:bg-black pb-32" id="goals-list-container">
+            <div class="bg-white dark:bg-ios-cardDark rounded-[20px] overflow-hidden shadow-card transition-colors duration-300 min-h-[50px]" id="goals-list"></div>
+            <div id="clear-completed-container" class="hidden text-center pb-4">
+                 <button onclick="clearCompleted()" class="clear-btn">Clear Completed</button>
+            </div>
+            <div id="empty-state" class="hidden flex-col items-center justify-center py-16 text-ios-label animate-float">
+                <div class="bg-gray-100 dark:bg-gray-800 p-4 rounded-full mb-4">
+                    <i data-lucide="sparkles" class="w-8 h-8 text-ios-blue opacity-80"></i>
+                </div>
+                <p class="text-lg font-semibold mb-1 text-gray-800 dark:text-gray-200">All Clear</p>
+                <p class="text-sm opacity-60" id="empty-text">Tap + to add a task</p>
+            </div>
+            <p id="motivational-message" class="text-center text-xs font-medium text-ios-label mt-4 opacity-0 transition-opacity duration-500 transform translate-y-2">
+                Make it happen.
+            </p>
+        </div>
+
+        <!-- Interaction Layer -->
+        <div class="radial-menu-container" id="radial-menu">
+            <!-- Injected via JS -->
+        </div>
+
+        <!-- Input Overlay -->
+        <div id="input-overlay" class="input-overlay">
+            <div class="flex items-center justify-between mb-1">
+                <h3 class="text-sm font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide" id="category-label">New Task</h3>
+                <button onclick="closeInput()" class="w-8 h-8 flex items-center justify-center text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors bg-gray-100 dark:bg-gray-800 rounded-full">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <input 
+                type="text" 
+                id="goal-input" 
+                placeholder="What do you want to achieve?" 
+                class="w-full text-xl font-bold bg-transparent border-b-2 border-transparent focus:border-ios-blue placeholder-gray-300 dark:placeholder-gray-600 outline-none pb-2 mb-2 transition-colors dark:text-white"
+                autocomplete="off"
+            >
+            <div class="flex gap-3">
+                <div class="ios-input-group flex-1">
+                    <i data-lucide="calendar" class="w-4 h-4 text-ios-blue flex-shrink-0"></i>
+                    <input type="date" id="date-input">
+                </div>
+                <div class="ios-input-group w-1/3">
+                    <i data-lucide="clock" class="w-4 h-4 text-ios-blue flex-shrink-0"></i>
+                    <input type="time" id="time-input">
+                </div>
+            </div>
+            <div class="flex gap-3">
+                 <div class="ios-input-group flex-1">
+                    <i data-lucide="repeat" class="w-4 h-4 text-ios-blue flex-shrink-0"></i>
+                    <select id="repeat-select" onchange="handleRepeatChange()">
+                        <option value="once">One-time</option>
+                        <option value="daily">Every Day</option>
+                        <option value="until">Every Day Until...</option>
+                    </select>
+                </div>
+                 <div class="ios-input-group flex-1 hidden" id="end-date-container">
+                    <span class="text-xs text-gray-400 mr-1">End:</span>
+                    <input type="date" id="end-date-input">
+                </div>
+            </div>
+            <button 
+                onclick="submitGoal()"
+                class="w-full py-3.5 mt-2 text-white font-bold rounded-xl active:scale-95 transition-transform shadow-lg flex items-center justify-center gap-2"
+                id="submit-btn"
+                style="background-color: #007AFF"
+            >
+                Create Goal
+            </button>
+        </div>
+
+        <!-- iOS Install Prompt -->
+        <div id="ios-install-prompt" class="hidden">
+            <div class="flex items-start gap-4">
+                <img src="https://img.icons8.com/fluency/512/checked-checkbox.png" class="w-12 h-12 rounded-xl shadow-md">
+                <div class="flex-1">
+                    <h3 class="font-bold text-lg text-gray-900 dark:text-white">Install Daily Focus</h3>
+                    <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">Tap <i data-lucide="share" class="inline w-4 h-4 text-ios-blue"></i> below, then select <strong>Add to Home Screen</strong> to use full screen.</p>
+                </div>
+                <button onclick="closeInstallPrompt()" class="text-gray-400 hover:text-gray-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+        </div>
+
+        <!-- Toast -->
+        <div id="toast" class="toast">
+            <i data-lucide="trash-2" class="w-4 h-4 opacity-70"></i>
+            <span class="text-sm font-medium flex-1"></span>
+            <button onclick="undoDelete()" class="text-ios-blue font-bold text-sm hover:opacity-80 active:scale-95 transition-transform" id="toast-action-btn">Undo</button>
+        </div>
+
+    </div>
+
+    <script>
+        // --- Config ---
+        const defaultCategories = {
+            work: { color: '#007AFF', icon: 'briefcase', label: 'Work' },
+            urgent: { color: '#FF3B30', icon: 'alert-circle', label: 'Urgent' },
+            health: { color: '#34C759', icon: 'heart', label: 'Health' },
+            personal: { color: '#AF52DE', icon: 'user', label: 'Personal' }
+        };
+        
+        const availableIcons = [
+            'briefcase', 'alert-circle', 'heart', 'user', 'home', 'star', 
+            'zap', 'coffee', 'book', 'music', 'sun', 'moon', 'anchor', 
+            'gift', 'shopping-cart', 'dumbbell', 'laptop', 'code', 'plane', 'smile',
+            'utensils', 'car', 'bicycle', 'graduation-cap', 'wallet'
+        ];
+
+        // --- State ---
+        let categories = JSON.parse(localStorage.getItem('userCategories')) || defaultCategories;
+        let goals = JSON.parse(localStorage.getItem('dailyGoals')) || [];
+        let streak = parseInt(localStorage.getItem('streakCount')) || 0;
+        let lastVisit = localStorage.getItem('lastVisitDate');
+        let selectedCategoryKey = 'work'; 
+        let currentFilter = 'all';
+        let lastDeletedGoal = null;
+        let toastTimeout;
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            checkNewDay();
+            initTheme();
+            resizeCanvas();
+            renderGoals();
+            renderRadialMenu();
+            updateFilterUI();
+            setInterval(updateClock, 1000);
+            updateClock();
+            setInterval(checkReminders, 30000); 
+            
+            window.addEventListener('resize', resizeCanvas);
+            document.getElementById('date-input').valueAsDate = new Date();
+            
+            // Check for iOS Safari Install Prompt
+            checkIOSInstall();
+        });
+
+        // --- iOS PWA Logic ---
+        function checkIOSInstall() {
+            const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+            const isStandalone = window.navigator.standalone; // true if installed
+            
+            if (isIOS && !isStandalone && !localStorage.getItem('iosPromptDismissed')) {
+                setTimeout(() => {
+                    const prompt = document.getElementById('ios-install-prompt');
+                    prompt.classList.remove('hidden');
+                    setTimeout(() => prompt.classList.add('show'), 100); // Slide in
+                }, 2000);
+            }
+        }
+
+        function closeInstallPrompt() {
+            const prompt = document.getElementById('ios-install-prompt');
+            prompt.classList.remove('show');
+            localStorage.setItem('iosPromptDismissed', 'true');
+            setTimeout(() => prompt.classList.add('hidden'), 400);
+        }
+
+        // --- Reminder Logic ---
+        function checkReminders() {
+            const now = new Date();
+            const currentTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+            const today = new Date().toLocaleDateString('en-CA');
+
+            let changes = false;
+            goals.forEach(g => {
+                let isForToday = false;
+                if (g.repeat === 'once' && g.date === today) isForToday = true;
+                if (g.repeat === 'daily' && g.date <= today) isForToday = true;
+                if (g.repeat === 'until' && g.date <= today && (!g.endDate || today <= g.endDate)) isForToday = true;
+
+                if (isForToday && !g.completed && g.time === currentTime && !g.notified) {
+                    sendNotification(g.text);
+                    g.notified = true;
+                    changes = true;
+                }
+            });
+
+            if (changes) saveGoals();
+        }
+
+        function sendNotification(taskName) {
+            playPopSound();
+            if (Notification.permission === "granted") {
+                try {
+                    new Notification("Daily Focus Reminder", {
+                        body: `It's time for: ${taskName}`,
+                        icon: 'https://img.icons8.com/fluency/512/checked-checkbox.png'
+                    });
+                } catch (e) { console.log("Notification failed", e); }
+            }
+            showToast(`Reminder: ${taskName}`, false); 
+        }
+
+        function requestNotificationPermission() {
+            if (Notification.permission !== "granted" && Notification.permission !== "denied") {
+                Notification.requestPermission();
+            }
+        }
+
+        // --- Personalization Logic ---
+        function renderCategoryEditor() {
+            const container = document.getElementById('categories-editor-list');
+            container.innerHTML = '';
+            
+            Object.keys(categories).forEach(key => {
+                const cat = categories[key];
+                const div = document.createElement('div');
+                div.className = 'bg-white dark:bg-ios-cardDark p-4 rounded-xl shadow-sm border border-gray-100 dark:border-gray-800 mb-4';
+                div.innerHTML = `
+                    <div class="flex items-center gap-3 mb-3">
+                        <div class="w-10 h-10 rounded-xl flex items-center justify-center text-white shadow-md" style="background-color: ${cat.color}">
+                            <i data-lucide="${cat.icon}" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <h4 class="font-bold text-sm uppercase text-gray-400 tracking-wider">${key}</h4>
+                            <p class="text-xs text-gray-500">Customize appearance</p>
+                        </div>
+                    </div>
+                    <div class="space-y-4">
+                        <div>
+                            <label class="text-xs font-semibold text-gray-500 mb-1 block">Label</label>
+                            <input type="text" value="${cat.label}" onchange="updateCategory('${key}', 'label', this.value)" 
+                                class="w-full bg-gray-50 dark:bg-black/30 rounded-lg px-3 py-2 text-sm dark:text-white border border-transparent focus:border-ios-blue outline-none transition-colors">
+                        </div>
+                        <div>
+                            <label class="text-xs font-semibold text-gray-500 mb-1 block">Color</label>
+                            <div class="h-10 w-full relative rounded-lg overflow-hidden">
+                                <input type="color" value="${cat.color}" onchange="updateCategory('${key}', 'color', this.value)" 
+                                    class="absolute -top-2 -left-2 w-[120%] h-[200%] cursor-pointer border-none p-0">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="text-xs font-semibold text-gray-500 mb-1 block">Icon</label>
+                            <div class="grid grid-cols-7 gap-2" id="icon-grid-${key}">
+                                <!-- Icons injected below -->
+                            </div>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(div);
+                
+                // Inject Icons
+                const grid = div.querySelector(`#icon-grid-${key}`);
+                availableIcons.forEach(icon => {
+                    const btn = document.createElement('div');
+                    const isSelected = cat.icon === icon;
+                    btn.className = `aspect-square rounded-lg flex items-center justify-center cursor-pointer transition-all ${isSelected ? 'bg-gray-800 text-white dark:bg-white dark:text-black shadow-sm scale-110' : 'bg-gray-100 text-gray-400 dark:bg-gray-800 dark:text-gray-500 hover:bg-gray-200 dark:hover:bg-gray-700'}`;
+                    btn.innerHTML = `<i data-lucide="${icon}" class="w-3.5 h-3.5"></i>`;
+                    btn.onclick = () => updateCategory(key, 'icon', icon);
+                    grid.appendChild(btn);
+                });
+            });
+            lucide.createIcons();
+        }
+
+        function updateCategory(key, field, value) {
+            categories[key][field] = value;
+            localStorage.setItem('userCategories', JSON.stringify(categories));
+            renderGoals(); 
+            renderRadialMenu();
+            if(field === 'icon') renderCategoryEditor(); 
+        }
+
+        // --- Radial Menu Rendering ---
+        function renderRadialMenu() {
+            const container = document.getElementById('radial-menu');
+            container.innerHTML = ''; 
+            
+            const keys = Object.keys(categories);
+            keys.forEach(key => {
+                const cat = categories[key];
+                const div = document.createElement('div');
+                div.className = `satellite hover:scale-110 bg-white dark:bg-ios-cardDark shadow-lg`;
+                div.style.backgroundColor = cat.color;
+                div.onclick = () => openInput(key);
+                div.innerHTML = `<i data-lucide="${cat.icon}" class="w-5 h-5 text-white"></i>`;
+                container.appendChild(div);
+            });
+            
+            const fab = document.createElement('div');
+            fab.className = 'fab-main';
+            fab.id = 'fab-main';
+            fab.onclick = toggleRadialMenu; 
+            fab.innerHTML = `<i data-lucide="plus" class="w-8 h-8"></i>`;
+            container.appendChild(fab);
+            
+            lucide.createIcons();
+        }
+
+        // --- Core Logic ---
+        function toggleNav() {
+            const menu = document.getElementById('nav-menu');
+            const backdrop = document.getElementById('blur-backdrop');
+            const isOpen = menu.classList.contains('open');
+            if (isOpen) {
+                menu.classList.remove('open');
+                backdrop.classList.remove('active');
+            } else {
+                menu.classList.add('open');
+                backdrop.classList.add('active');
+            }
+        }
+        
+        function toggleRadialMenu() {
+            const container = document.getElementById('radial-menu');
+            const fab = document.getElementById('fab-main');
+            const isOpen = container.classList.contains('open');
+            
+            if(isOpen) {
+                container.classList.remove('open');
+                fab.classList.remove('active');
+            } else {
+                playSwoosh();
+                container.classList.add('open');
+                fab.classList.add('active');
+            }
+        }
+
+        function closeAllOverlays() {
+            document.getElementById('nav-menu').classList.remove('open');
+            closeInput();
+            document.getElementById('blur-backdrop').classList.remove('active');
+            const radial = document.getElementById('radial-menu');
+            if(radial && radial.classList.contains('open')) toggleRadialMenu();
+        }
+
+        function openModal(id) {
+            toggleNav(); 
+            document.getElementById(id).classList.add('open');
+            if(id === 'categories-modal') renderCategoryEditor();
+            if(id === 'stats-modal') updateStats();
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.remove('open');
+        }
+
+        function updateStats() {
+            const completed = goals.filter(g => g.completed).length;
+            const active = goals.filter(g => !g.completed).length;
+            document.getElementById('stat-completed').textContent = completed;
+            document.getElementById('stat-active').textContent = active;
+            document.getElementById('stat-streak').textContent = streak;
+        }
+
+        function exportData() {
+            const data = { goals, categories, streak, lastVisit };
+            const blob = new Blob([JSON.stringify(data)], {type: "application/json"});
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `daily-focus-backup-${new Date().toISOString().split('T')[0]}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function importData(input) {
+            const file = input.files[0];
+            if(!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    if(data.goals) goals = data.goals;
+                    if(data.categories) categories = data.categories;
+                    if(data.streak) streak = data.streak;
+                    if(data.lastVisit) lastVisit = data.lastVisit;
+                    
+                    localStorage.setItem('dailyGoals', JSON.stringify(goals));
+                    localStorage.setItem('userCategories', JSON.stringify(categories));
+                    localStorage.setItem('streakCount', streak);
+                    localStorage.setItem('lastVisitDate', lastVisit);
+                    
+                    alert('Data restored successfully!');
+                    location.reload();
+                } catch(err) {
+                    alert('Invalid file format');
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function resetApp() {
+            if(confirm("Are you sure? This will delete all goals and reset stats.")) {
+                localStorage.clear();
+                location.reload();
+            }
+        }
+
+        function initTheme() {
+            const storedTheme = localStorage.getItem('theme');
+            const systemDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            
+            if (storedTheme === 'dark' || (!storedTheme && systemDark)) {
+                document.documentElement.classList.add('dark');
+            } else {
+                document.documentElement.classList.remove('dark');
+            }
+        }
+
+        function toggleAppTheme() {
+            if (document.documentElement.classList.contains('dark')) {
+                document.documentElement.classList.remove('dark');
+                localStorage.setItem('theme', 'light');
+            } else {
+                document.documentElement.classList.add('dark');
+                localStorage.setItem('theme', 'dark');
+            }
+            lucide.createIcons();
+        }
+
+        function checkNewDay() {
+            const today = new Date().toLocaleDateString('en-CA');
+            const storedDate = localStorage.getItem('lastVisitDate');
+            initDateUI();
+            if (storedDate && storedDate !== today) {
+                goals = goals.filter(g => {
+                    if (g.repeat === 'until' && g.endDate && g.endDate < today) return false;
+                    return true;
+                }).map(g => {
+                    if (g.repeat === 'daily' || g.repeat === 'until') {
+                        // Reset completed AND notified for recurring tasks
+                        return { ...g, completed: false, notified: false };
+                    }
+                    return g;
+                });
+                saveGoals();
+            }
+            localStorage.setItem('lastVisitDate', today);
+            const streakEl = document.getElementById('streak-count');
+            if(streakEl) streakEl.textContent = streak;
+        }
+
+        function initDateUI() {
+            const dateEl = document.getElementById('current-day');
+            const greetEl = document.getElementById('greeting');
+            const options = { weekday: 'long', month: 'short', day: 'numeric' };
+            dateEl.textContent = new Date().toLocaleDateString('en-US', options);
+            const h = new Date().getHours();
+            greetEl.textContent = h < 12 ? "Good Morning" : h < 18 ? "Good Afternoon" : "Good Evening";
+        }
+
+        function updateClock() {
+            const now = new Date();
+            document.getElementById('live-clock').textContent = 
+                `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+        }
+
+        function handleRepeatChange() {
+            const type = document.getElementById('repeat-select').value;
+            const endContainer = document.getElementById('end-date-container');
+            if(type === 'until') {
+                endContainer.classList.remove('hidden');
+                endContainer.classList.add('flex');
+            } else {
+                endContainer.classList.add('hidden');
+                endContainer.classList.remove('flex');
+            }
+        }
+
+        function submitGoal() {
+            const text = document.getElementById('goal-input').value.trim();
+            const date = document.getElementById('date-input').value || new Date().toLocaleDateString('en-CA');
+            const time = document.getElementById('time-input').value;
+            const repeat = document.getElementById('repeat-select').value;
+            const endDate = document.getElementById('end-date-input').value;
+
+            if (text) {
+                if (time) requestNotificationPermission();
+
+                const newGoal = { 
+                    id: Date.now(), text, date, time, repeat, endDate,
+                    completed: false, notified: false,
+                    categoryKey: selectedCategoryKey, subTasks: [], expanded: false
+                };
+                goals.push(newGoal);
+                saveGoals();
+                playSuccessSound();
+                closeInput();
+                if(currentFilter === 'done') setFilter('all', document.getElementById('btn-all'));
+                else renderGoals();
+            }
+        }
+
+        function toggleGoal(id) {
+            goals = goals.map(g => {
+                if(g.id === id) {
+                    if(!g.completed) playPopSound();
+                    return { ...g, completed: !g.completed };
+                }
+                return g;
+            });
+            saveGoals();
+            setTimeout(renderGoals, 200);
+        }
+
+        function toggleExpand(id) {
+            goals = goals.map(g => {
+                if (g.id === id) return { ...g, expanded: !g.expanded };
+                return g;
+            });
+            saveGoals();
+            renderGoals();
+        }
+
+        function addSubTask(goalId) {
+            const input = document.getElementById(`sub-input-${goalId}`);
+            const text = input.value.trim();
+            if(!text) return;
+            goals = goals.map(g => {
+                if(g.id === goalId) {
+                    const newSub = { id: Date.now(), text, completed: false };
+                    return { ...g, subTasks: [...(g.subTasks || []), newSub] };
+                }
+                return g;
+            });
+            saveGoals();
+            renderGoals();
+            setTimeout(() => { const el = document.getElementById(`sub-input-${goalId}`); if(el) el.focus(); }, 50);
+        }
+
+        function toggleSubTask(goalId, subId) {
+            goals = goals.map(g => {
+                if(g.id === goalId && g.subTasks) {
+                    return { ...g, subTasks: g.subTasks.map(s => s.id === subId ? { ...s, completed: !s.completed } : s) };
+                }
+                return g;
+            });
+            saveGoals();
+            renderGoals();
+        }
+
+        function deleteSubTask(goalId, subId) {
+            goals = goals.map(g => {
+                if(g.id === goalId && g.subTasks) {
+                    return { ...g, subTasks: g.subTasks.filter(s => s.id !== subId) };
+                }
+                return g;
+            });
+            saveGoals();
+            renderGoals();
+        }
+        
+        function clearCompleted() {
+            if(confirm("Clear all completed tasks from the list?")) {
+                goals = goals.filter(g => !g.completed);
+                saveGoals();
+                renderGoals();
+            }
+        }
+
+        function renderGoals() {
+            const today = new Date().toLocaleDateString('en-CA');
+            let list = goals.filter(g => {
+                if (g.repeat === 'once') return g.date === today; 
+                if (g.repeat === 'daily') return g.date <= today;
+                if (g.repeat === 'until') return g.date <= today && (!g.endDate || today <= g.endDate);
+                return false;
+            });
+
+            if (currentFilter === 'active') list = list.filter(g => !g.completed);
+            if (currentFilter === 'done') list = list.filter(g => g.completed);
+            
+            const container = document.getElementById('goals-list');
+            const emptyState = document.getElementById('empty-state');
+            const clearBtnContainer = document.getElementById('clear-completed-container');
+            
+            container.innerHTML = '';
+            
+            const hasCompleted = list.some(g => g.completed);
+            if (hasCompleted && currentFilter !== 'active') clearBtnContainer.classList.remove('hidden');
+            else clearBtnContainer.classList.add('hidden');
+            
+            if (list.length === 0) {
+                container.style.display = 'none';
+                emptyState.style.display = 'flex';
+                const txt = document.getElementById('empty-text');
+                txt.textContent = currentFilter === 'all' ? "Tap + to add a task for today" : "No tasks found";
+            } else {
+                container.style.display = 'block';
+                emptyState.style.display = 'none';
+                
+                list.sort((a,b) => {
+                    if (a.completed === b.completed) {
+                        const timeA = a.time || '23:59';
+                        const timeB = b.time || '23:59';
+                        return timeA.localeCompare(timeB);
+                    }
+                    return a.completed - b.completed;
+                });
+
+                list.forEach((g, i) => {
+                    const el = document.createElement('div');
+                    let cat = categories[g.categoryKey] || { color: g.color || '#007AFF', icon: 'check-circle' };
+                    el.className = 'goal-item pl-4 bg-white dark:bg-ios-cardDark active:bg-gray-50 dark:active:bg-gray-800 transition-colors cursor-pointer group select-none relative overflow-hidden mb-[1px]';
+                    el.style.setProperty('--active-color', cat.color);
+                    
+                    const isLast = i === list.length - 1;
+                    let metaHTML = '';
+                    if (g.time) metaHTML += `<span class="flex items-center gap-1"><i data-lucide="clock" class="w-3 h-3"></i>${g.time}</span>`;
+                    if (g.repeat === 'daily') metaHTML += `<span class="flex items-center gap-1"><i data-lucide="repeat" class="w-3 h-3"></i>Daily</span>`;
+                    if (g.repeat === 'until') metaHTML += `<span class="flex items-center gap-1"><i data-lucide="calendar-days" class="w-3 h-3"></i>Until ${g.endDate}</span>`;
+                    metaHTML += `<span class="flex items-center gap-1 ml-1 text-[${cat.color}]"><i data-lucide="${cat.icon}" class="w-3 h-3"></i></span>`;
+
+                    let subTaskHTML = '';
+                    if(g.expanded) {
+                        const subs = g.subTasks || [];
+                        const subItems = subs.map(s => `
+                            <div class="flex items-center justify-between py-2 pl-2 pr-4 border-l-2 border-gray-100 dark:border-gray-700 ml-1">
+                                <div class="flex items-center gap-3 flex-1" onclick="event.stopPropagation(); toggleSubTask(${g.id}, ${s.id})">
+                                    <div class="sub-checkbox w-4 h-4 relative flex-shrink-0">
+                                        <input type="checkbox" class="absolute inset-0 opacity-0 cursor-pointer z-10" ${s.completed ? 'checked' : ''}>
+                                        <div class="w-full h-full rounded flex items-center justify-center bg-transparent transition-colors"></div>
+                                    </div>
+                                    <span class="text-sm text-gray-700 dark:text-gray-300 ${s.completed ? 'line-through opacity-50' : ''}">${s.text}</span>
+                                </div>
+                                <button onclick="event.stopPropagation(); deleteSubTask(${g.id}, ${s.id})" class="text-gray-300 hover:text-red-500"><i data-lucide="x" class="w-3 h-3"></i></button>
+                            </div>
+                        `).join('');
+
+                        subTaskHTML = `
+                            <div class="mt-2 mb-2 pl-8 pr-4 animate-[slideIn_0.2s_ease-out]">
+                                ${subItems}
+                                <div class="flex items-center gap-2 mt-2 pl-3" onclick="event.stopPropagation()">
+                                    <i data-lucide="corner-down-right" class="w-4 h-4 text-gray-300"></i>
+                                    <input type="text" id="sub-input-${g.id}" placeholder="Add sub-task..." class="flex-1 bg-gray-50 dark:bg-black/20 rounded px-2 py-1 text-sm outline-none focus:ring-1 focus:ring-ios-blue transition-all dark:text-white" onkeydown="if(event.key === 'Enter') addSubTask(${g.id})">
+                                    <button onclick="addSubTask(${g.id})" class="text-ios-blue text-xs font-bold px-2">ADD</button>
+                                </div>
+                            </div>
+                        `;
+                    }
+
+                    el.innerHTML = `
+                        <div class="absolute left-0 top-0 bottom-0 w-[4px] bg-[${cat.color}] opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                        <div class="flex flex-col py-4 pr-4 ${!isLast && !g.expanded ? 'border-b border-gray-100 dark:border-gray-800' : ''}">
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center gap-4 flex-1 min-w-0" onclick="toggleExpand(${g.id})">
+                                    <div class="ios-checkbox relative flex-shrink-0 w-[24px] h-[24px]" onclick="event.stopPropagation(); toggleGoal(${g.id})">
+                                        <input type="checkbox" class="absolute inset-0 opacity-0 cursor-pointer z-10" ${g.completed ? 'checked' : ''}>
+                                        <div class="w-full h-full rounded-full flex items-center justify-center bg-transparent">
+                                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-white" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" /></svg>
+                                        </div>
+                                    </div>
+                                    <div class="flex flex-col overflow-hidden">
+                                        <span class="goal-text text-[17px] font-medium text-gray-900 dark:text-gray-100 truncate ${g.completed ? 'completed opacity-50' : ''}">${g.text}</span>
+                                        <div class="flex gap-3 text-xs text-gray-400 mt-0.5 font-medium">
+                                            ${metaHTML}
+                                            ${(g.subTasks && g.subTasks.length > 0) ? `<span class="text-ios-blue flex items-center gap-0.5"><i data-lucide="list-tree" class="w-3 h-3"></i>${g.subTasks.filter(s=>s.completed).length}/${g.subTasks.length}</span>` : ''}
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                     <button onclick="event.stopPropagation(); toggleExpand(${g.id})" class="text-gray-300 hover:text-ios-blue p-2 transition-colors"><i data-lucide="${g.expanded ? 'chevron-up' : 'chevron-down'}" class="w-4 h-4"></i></button>
+                                    <button onclick="deleteGoal(${g.id}, event)" class="text-gray-300 hover:text-red-500 p-2 rounded-full hover:bg-red-50 dark:hover:bg-red-900/20 transition-all opacity-0 group-hover:opacity-100 focus:opacity-100 transform scale-90 hover:scale-100"><i data-lucide="x" class="w-4 h-4"></i></button>
+                                </div>
+                            </div>
+                            ${subTaskHTML}
+                        </div>
+                    `;
+                    container.appendChild(el);
+                });
+            }
+            lucide.createIcons();
+            updateProgress();
+        }
+
+        function toggleMenu() {
+            const menu = document.getElementById('nav-menu');
+            const fab = document.getElementById('fab-main');
+            const isOpen = menu.classList.contains('open');
+            if(isOpen) {
+                menu.classList.remove('open');
+                fab.classList.remove('active');
+            } else {
+                playSwoosh();
+                menu.classList.add('open');
+                fab.classList.add('active');
+            }
+        }
+
+        function openInput(categoryKey) {
+            playPopSound();
+            selectedCategoryKey = categoryKey;
+            let cat = categories[categoryKey];
+            const btn = document.getElementById('submit-btn');
+            btn.style.backgroundColor = cat.color;
+            document.getElementById('category-label').textContent = `New ${cat.label} Task`;
+            
+            document.getElementById('radial-menu').style.display = 'none';
+            document.getElementById('blur-backdrop').classList.add('active');
+            document.getElementById('input-overlay').classList.add('visible');
+            setTimeout(() => document.getElementById('goal-input').focus(), 100);
+        }
+
+        function closeInput() {
+            document.getElementById('input-overlay').classList.remove('visible');
+            document.getElementById('blur-backdrop').classList.remove('active');
+            document.getElementById('goal-input').value = '';
+            document.getElementById('time-input').value = '';
+            setTimeout(() => {
+                document.getElementById('radial-menu').style.display = 'flex';
+                const fab = document.getElementById('fab-main');
+                if(fab) fab.classList.remove('active');
+                document.getElementById('radial-menu').classList.remove('open');
+            }, 300);
+        }
+        
+        function deleteGoal(id, event) {
+            event.stopPropagation();
+            lastDeletedGoal = goals.find(g => g.id === id);
+            goals = goals.filter(g => g.id !== id);
+            saveGoals();
+            renderGoals();
+            showToast("Task deleted", true); // Show toast with undo
+        }
+        function undoDelete() {
+            if(lastDeletedGoal) {
+                goals.push(lastDeletedGoal);
+                saveGoals();
+                renderGoals();
+                document.getElementById('toast').classList.remove('show');
+                lastDeletedGoal = null;
+            }
+        }
+        function saveGoals() { localStorage.setItem('dailyGoals', JSON.stringify(goals)); updateProgress(); }
+        function updateProgress() {
+            const today = new Date().toLocaleDateString('en-CA');
+            const todaysGoals = goals.filter(g => {
+                if(g.repeat === 'once') return g.date === today;
+                if(g.repeat === 'daily') return g.date <= today;
+                if(g.repeat === 'until') return g.date <= today && (!g.endDate || today <= g.endDate);
+                return false;
+            });
+            const total = todaysGoals.length;
+            const completed = todaysGoals.filter(g => g.completed).length;
+            const pct = total === 0 ? 0 : Math.round((completed / total) * 100);
+            
+            document.getElementById('progress-bar').style.width = `${pct}%`;
+            document.getElementById('progress-text').textContent = `${pct}% Complete`;
+            document.getElementById('tasks-count').textContent = `${completed}/${total}`;
+            const msg = document.getElementById('motivational-message');
+            msg.style.opacity = total === 0 ? '0' : '1';
+            let activeColor = '#007AFF';
+            if(pct === 100 && total > 0) {
+                activeColor = '#34C759';
+                msg.textContent = "All tasks completed! Amazing.";
+                fireConfetti();
+                incrementStreak();
+            } else {
+                msg.textContent = "Keep the momentum going.";
+            }
+            document.documentElement.style.setProperty('--theme-color', activeColor);
+        }
+        
+        function incrementStreak() {
+            const today = new Date().toLocaleDateString('en-CA');
+            const lastIncrement = localStorage.getItem('lastStreakIncrement');
+            if(lastIncrement !== today) {
+                streak++;
+                localStorage.setItem('streakCount', streak);
+                localStorage.setItem('lastStreakIncrement', today);
+                document.getElementById('streak-count').textContent = streak;
+            }
+        }
+        
+        function showToast(text, showUndo = false) {
+            const t = document.getElementById('toast');
+            t.querySelector('span').textContent = text;
+            const undoBtn = document.getElementById('toast-action-btn');
+            if(showUndo) {
+                undoBtn.style.display = 'block';
+                undoBtn.textContent = 'Undo';
+            } else {
+                undoBtn.style.display = 'none';
+            }
+            
+            t.classList.add('show');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => t.classList.remove('show'), 3500);
+        }
+        
+        function setFilter(type, btn) {
+            currentFilter = type;
+            document.querySelectorAll('.segment-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            const indicator = document.getElementById('segment-indicator');
+            const positions = { 'all': '0%', 'active': '33.33%', 'done': '66.66%' };
+            indicator.style.transform = `translateX(${positions[type] === '0%' ? '0' : (type === 'active' ? '100%' : '200%')})`;
+            renderGoals();
+        }
+        function updateFilterUI() {
+            const btn = document.getElementById(`btn-${currentFilter}`);
+            if (btn) setFilter(currentFilter, btn);
+        }
+
+        function playTone(freq, type, duration, vol=0.1) {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + duration);
+        }
+        function playSuccessSound() { playTone(440, 'sine', 0.1, 0.05); setTimeout(() => playTone(554, 'sine', 0.1, 0.05), 50); setTimeout(() => playTone(659, 'sine', 0.3, 0.05), 100); }
+        function playPopSound() { playTone(300, 'triangle', 0.1, 0.05); }
+        function playSwoosh() { playTone(150, 'sine', 0.2, 0.02); }
+        
+        let particles = [];
+        const canvas = document.getElementById('confetti-canvas');
+        const ctx = canvas.getContext('2d');
+        function resizeCanvas() {
+            canvas.width = document.getElementById('app-container').offsetWidth;
+            canvas.height = document.getElementById('app-container').offsetHeight;
+        }
+        function fireConfetti() {
+            particles = [];
+            const catColors = Object.values(categories).map(c => c.color);
+            for (let i = 0; i < 50; i++) {
+                particles.push({
+                    x: canvas.width / 2, y: canvas.height / 2,
+                    color: catColors[Math.floor(Math.random()*catColors.length)],
+                    r: Math.random() * 4 + 2,
+                    vx: (Math.random() - 0.5) * 12, vy: (Math.random() - 0.5) * 12,
+                    life: 100
+                });
+            }
+            requestAnimationFrame(updateConfetti);
+        }
+        function updateConfetti() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            particles.forEach((p, i) => {
+                p.x += p.vx; p.y += p.vy; p.vy += 0.2; p.life -= 2;
+                ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI*2);
+                ctx.fillStyle = p.color; ctx.globalAlpha = p.life/100; ctx.fill();
+                if(p.life <= 0) particles.splice(i, 1);
+            });
+            if(particles.length > 0) requestAnimationFrame(updateConfetti);
+        }
+    </script>
+</body>
+</html>
